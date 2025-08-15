@@ -1,0 +1,11 @@
+fastai==2.7.19
+matplotlib
+numpy
+pandas
+scikit-learn
+scipy
+seaborn
+scikit-image
+torch
+tqdm==4.67.1
+wfdb==4.3.0
