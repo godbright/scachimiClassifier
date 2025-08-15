@@ -25,7 +25,7 @@ def apply_init(m, init_func):
 import sys
 sys.path.append('.')
 from fastai.learner import Learner
-from fastai.callback.tracker import SaveModelCallback
+from fastai.callback.tracker import SaveModelCallback, EarlyStoppingCallback
 from fastai.callback.core import Callback
 from fastai.callback.schedule import *
 from fastai.metrics import *
@@ -199,7 +199,7 @@ class fastai_model(ClassificationModel):
                  bs=128,ps_head=0.5,lin_ftrs_head=[128],wd=1e-2,epochs=50,lr=1e-2,
                  kernel_size=5,loss="binary_cross_entropy",pretrainedfolder=None,
                  n_classes_pretrained=None,gradual_unfreezing=True,discriminative_lrs=True,
-                 epochs_finetuning=30,early_stopping=None,
+                 epochs_finetuning=30,early_stopping=None,patience=10,
                  aggregate_fn="max",concat_train_val=False):
         super().__init__()
         
@@ -247,6 +247,7 @@ class fastai_model(ClassificationModel):
         self.epochs_finetuning = epochs_finetuning
 
         self.early_stopping = early_stopping
+        self.patience = patience
         self.aggregate_fn = aggregate_fn
         self.concat_train_val = concat_train_val
 
@@ -386,15 +387,14 @@ class fastai_model(ClassificationModel):
 
         if(self.early_stopping is not None):
             #supported options: valid_loss, macro_auc, fmax
-            if(self.early_stopping == "macro_auc" and self.loss != "mse" and self.loss !="nll_regression"):
+            if self.early_stopping == "macro_auc" and self.loss not in ["mse", "nll_regression"]:
                 metric = metric_func(auc_metric, self.early_stopping, one_hot_encode_target=False, argmax_pred=False, softmax_pred=False, sigmoid_pred=True, flatten_target=False)
                 learn.metrics.append(metric)
-                learn.callback_fns.append(partial(SaveModelCallback, monitor=self.early_stopping, every='improvement', name=self.name))
-            elif(self.early_stopping == "fmax" and self.loss != "mse" and self.loss !="nll_regression"):
+            elif self.early_stopping == "fmax" and self.loss not in ["mse", "nll_regression"]:
                 metric = metric_func(fmax_metric, self.early_stopping, one_hot_encode_target=False, argmax_pred=False, softmax_pred=False, sigmoid_pred=True, flatten_target=False)
                 learn.metrics.append(metric)
-                learn.callback_fns.append(partial(SaveModelCallback, monitor=self.early_stopping, every='improvement', name=self.name))
-            elif(self.early_stopping == "valid_loss"):
-                learn.callback_fns.append(partial(SaveModelCallback, monitor=self.early_stopping, every='improvement', name=self.name))
+
+            learn.callback_fns.append(partial(SaveModelCallback, monitor=self.early_stopping, every='improvement', name=self.name))
+            learn.callback_fns.append(partial(EarlyStoppingCallback, monitor=self.early_stopping, patience=self.patience))
             
         return learn

@@ -278,10 +278,10 @@ def train_anti_overfit_arrhythmia_classifier(data_dir="Data_Preprocessed",
     print("Initializing Anti-Overfitting XResNet1D-101 model...")
     print("🛡️  Anti-Overfitting Measures:")
     print("   - Early stopping: patience=8 (more aggressive)")
-    print("   - High dropout: 0.6 (60% dropout)")
+    print("   - High dropout: 0.5 (50% dropout)")
     print("   - Weight decay: 1e-2 (stronger regularization)")
-    print("   - Smaller learning rate: 5e-4")
-    print("   - Smaller batch size: 32")
+    print("   - Smaller learning rate: 1e-3")
+    print("   - Smaller batch size: 64")
     print("   - Fewer epochs: 50")
     print("   - Data augmentation: enabled")
     
@@ -307,13 +307,14 @@ def train_anti_overfit_arrhythmia_classifier(data_dir="Data_Preprocessed",
         pretrained=False,  # Train from scratch for arrhythmia
         epochs_finetuning=50,
         aggregate_fn='mean',
-        bs=32,  # Smaller batch size for better generalization
+        bs=64,  # Smaller batch size for better generalization
         epochs=50,  # Fewer epochs to prevent overfitting
-        lr=5e-4,  # Lower learning rate
+        lr=1e-3,  # Lower learning rate
         wd=1e-2,  # Stronger weight decay
-        early_stopping=8,  # More aggressive early stopping
-        ps_head=0.6,  # Higher dropout (60%)
-        lin_ftrs_head=[128, 64]  # Simpler head architecture
+        early_stopping='valid_loss',  # More aggressive early stopping
+        patience=8,
+        ps_head=0.5,  # Higher dropout (50%)
+        lin_ftrs_head=[128]  # Simpler head architecture
     )
 
 
@@ -352,7 +353,7 @@ def train_anti_overfit_arrhythmia_classifier(data_dir="Data_Preprocessed",
             'weight_decay': 1e-2,
             'learning_rate': 5e-4,
             'batch_size': 32,
-            'max_epochs': 50,
+            'max_epochs': 10,
             'class_imbalance_handling': True,
             'strong_regularization': True
         }
